@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "Optimal verification of graph states is closed under split composition"
+authors:
+  - family-names: "Chen"
+    given-names: "Zhilin"
+version: "1.0.0"
+date-released: "2026-11-26"
+license:
+  - MIT
+  - CC-BY-4.0
+repository-code: "https://github.com/ZhilinChen02/gsv-1join"
+keywords:
+  - quantum state verification
+  - graph states
+  - stabilizer states
+  - split decomposition
+  - distance-hereditary graphs
+  - Lean 4
+abstract: >-
+  Proof that the Dangniam-Han-Zhu conjectures on optimal Pauli (spectral gap 2/3)
+  and X/Z (spectral gap 1/2) verification of graph states are closed under 1-joins,
+  so they hold for all distance-hereditary graphs and a minimal counterexample is prime.
+  Includes a Lean 4 formalization of the main theorem and numerical checks.
+  Prepared with substantial assistance from the AI system Claude (Anthropic).
+references:
+  - type: article
+    title: "Optimal verification of stabilizer states"
+    authors:
+      - family-names: Dangniam
+        given-names: Ninnat
+      - family-names: Han
+        given-names: Yun-Guang
+      - family-names: Zhu
+        given-names: Huangjun
+    journal: "Physical Review Research"
+    volume: 2
+    start: "043323"
+    year: 2020
+    doi: "10.1103/PhysRevResearch.2.043323"

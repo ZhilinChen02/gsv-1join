@@ -1,0 +1,14 @@
+{
+  "title": "Optimal verification of graph states is closed under split composition",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>Dangniam, Han and Zhu conjectured that every graph state of a graph with at least one edge can be verified with the optimal spectral gap: 2/3 with Pauli measurements and 1/2 with X and Z measurements. We prove that both conjectures are closed under the 1-join (split composition) of graphs, with an explicit glued strategy. Consequently both conjectures hold for all distance-hereditary graphs, and a minimal counterexample must be prime. The main theorem is formalized and machine-checked in Lean 4 with Mathlib. The record contains the paper, the Lean formalization, and the scripts and logs of the numerical checks.</p><p>This work was prepared with substantial assistance from the AI system Claude (Anthropic); see the paper for details.</p>",
+  "creators": [
+    {"name": "Chen, Zhilin"}
+  ],
+  "keywords": ["quantum state verification", "graph states", "stabilizer states", "split decomposition", "distance-hereditary graphs", "Lean 4"],
+  "license": "cc-by-4.0",
+  "related_identifiers": [
+    {"identifier": "10.1103/PhysRevResearch.2.043323", "relation": "references", "resource_type": "publication-article"}
+  ]
+}
