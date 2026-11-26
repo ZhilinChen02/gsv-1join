@@ -1,5 +1,7 @@
 # Optimal verification of graph states is closed under split composition
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24553328.svg)](https://doi.org/10.5281/zenodo.24553328)
+
 This repository contains the paper, a Lean 4 formalization of the main theorem, and the scripts behind the numerical checks.
 
 ## Result
@@ -55,4 +57,4 @@ This work was produced in an extended session with the AI system Claude (Anthrop
 
 ## Citation and license
 
-Citation metadata is in `CITATION.cff`. Code (Lean and Python) is under the MIT License (`LICENSE`); the paper (`paper/`) is under CC BY 4.0 (`paper/LICENSE`).
+Archived on Zenodo: [doi:10.5281/zenodo.24553328](https://doi.org/10.5281/zenodo.24553328). Citation metadata is in `CITATION.cff`. Code (Lean and Python) is under the MIT License (`LICENSE`); the paper (`paper/`) is under CC BY 4.0 (`paper/LICENSE`).

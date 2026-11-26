@@ -5,7 +5,8 @@ title: "Optimal verification of graph states is closed under split composition"
 authors:
   - family-names: "Chen"
     given-names: "Zhilin"
-version: "1.0.0"
+version: "1.0.1"
+doi: "10.5281/zenodo.24553328"
 date-released: "2026-11-26"
 license:
   - MIT

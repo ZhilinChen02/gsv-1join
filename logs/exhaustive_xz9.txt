@@ -1,0 +1,4 @@
+connected graphs on 8 vertices: 11117
+connected graphs on 9 vertices: 261080
+pivot classes: 6702 (128 s)
+X/Z, all 6702 pivot classes of connected 9-vertex graphs: max beta = np.float64(0.5000000000000173) (target 0.500000), 376.7 s

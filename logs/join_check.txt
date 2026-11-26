@@ -1,0 +1,4 @@
+XZ: 150 distance-hereditary graphs (up to 11 vertices, 119 non-bipartite) from iterated 1-joins: max acceptance exactly 1/2
+XYZ: 150 distance-hereditary graphs (up to 9 vertices, 109 non-bipartite) from iterated 1-joins: max acceptance exactly 1/3
+XZ: random 1-joins: exactly optimal 300, failed 0, skipped 0
+XYZ: random 1-joins: exactly optimal 60, failed 0, skipped 0

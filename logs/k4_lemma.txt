@@ -1,0 +1,10 @@
+vertices: side 1 (T)+(B): 38  side 2 (T) only: 14
+max F over all vertex pairs = 1
+case ('Z0<=Z1', 'X0<=X1', 'Y0<=Y1') certificate found [('x0', 'T00'), ('z1', 'T11'), ('y1', 'T10'), ('t10', 'T11'), ('t10', 'hX'), ('bx', 'Z1'), ('bz', 'X0'), ('by', 'Y0')]
+case ('Z0<=Z1', 'X0<=X1', 'Y1<=Y0') certificate found [('x0', 'hZ'), ('z0', 'hX'), ('y1', 'hY'), ('bx', 'Z1'), ('bz', 'X1'), ('by', 'Y0'), ('one', 'T11')]
+case ('Z0<=Z1', 'X1<=X0', 'Y0<=Y1') certificate found [('x0', 'hZ'), ('z1', 'hX'), ('y0', 'hY'), ('bx', 'Z1'), ('bz', 'X0'), ('by', 'Y1'), ('one', 'T10')]
+case ('Z0<=Z1', 'X1<=X0', 'Y1<=Y0') certificate found [('x1', 'T11'), ('z0', 'T00'), ('y1', 'T01'), ('t01', 'T00'), ('t01', 'hX'), ('bx', 'Z0'), ('bz', 'X1'), ('by', 'Y0')]
+case ('Z1<=Z0', 'X0<=X1', 'Y0<=Y1') certificate found [('x1', 'hZ'), ('z0', 'hX'), ('y0', 'hY'), ('bx', 'Z0'), ('bz', 'X1'), ('by', 'Y1'), ('one', 'T01')]
+case ('Z1<=Z0', 'X0<=X1', 'Y1<=Y0') certificate found [('x0', 'T00'), ('z1', 'T11'), ('y1', 'T10'), ('t10', 'T11'), ('t10', 'hX'), ('bx', 'Z1'), ('bz', 'X0'), ('by', 'Y0')]
+case ('Z1<=Z0', 'X1<=X0', 'Y0<=Y1') certificate found [('x0', 'T00'), ('z1', 'T11'), ('y1', 'T10'), ('t10', 'T00'), ('t10', 'hZ'), ('bx', 'Z1'), ('bz', 'X0'), ('by', 'Y0')]
+case ('Z1<=Z0', 'X1<=X0', 'Y1<=Y0') certificate found [('x1', 'hZ'), ('z1', 'hX'), ('y1', 'hY'), ('bx', 'Z0'), ('bz', 'X0'), ('by', 'Y0'), ('one', 'T00')]

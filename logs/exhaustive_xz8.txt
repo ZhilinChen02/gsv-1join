@@ -1,0 +1,2 @@
+connected graphs on 8 vertices: 11117
+X/Z, all 11117 connected 8-vertex graphs: max beta = np.float64(0.5000000000000148) (target 0.500000), 188.7 s

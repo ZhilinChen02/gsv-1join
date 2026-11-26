@@ -1,0 +1,349 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\acc}{\mathrm{acc}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\fillin}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+\title{Optimal verification of graph states is closed under split composition}
+\author{Zhilin Chen\\ \href{mailto:Gleason1069431457@outlook.com}{\texttt{Gleason1069431457@outlook.com}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Dangniam, Han and Zhu showed that any verification strategy for an entangled stabilizer state built from Pauli measurements has spectral gap at most $2/3$, and at most $1/2$ when only $X$ and $Z$ measurements are allowed, and they conjectured that both bounds are attained by every graph state of a graph with at least one edge. We prove that both conjectures are closed under the 1-join (split composition) of graphs: if two graphs with non-isolated marker vertices admit optimal strategies, so does the graph obtained by deleting the markers and joining their neighbourhoods completely. The glued strategy is explicit. The proof combines a saturation property of optimal strategies, a formula for the row spaces of glued tests, and an inequality for two fractional matchings of $K_4$. Consequently both conjectures hold for every distance-hereditary graph, a class that contains trees, cographs and repeater graphs, and a minimal counterexample to either conjecture must be prime with respect to split decomposition. Exhaustive linear programming finds no counterexample on at most $9$ vertices for $X/Z$ measurements and at most $8$ qubits for Pauli measurements. The main theorem is formalized and machine-checked in Lean~4 with Mathlib.
+\end{abstract}
+
+\section{Introduction}
+
+Quantum state verification asks whether an unknown source produces a target pure state $|\psi\rangle$, using as few copies as possible~\cite{PLM18,ZH19,YSG22}. A non-adaptive strategy performs a randomly chosen two-outcome test $P_\mu$ with probability $p(\mu)$ on each copy and accepts if all tests pass. Its efficiency is governed by the spectral gap $\nu = 1-\beta$ of the strategy operator $\Omega=\sum_\mu p(\mu)P_\mu$, where $\beta$ is the second largest eigenvalue of $\Omega$: to certify fidelity at least $1-\epsilon$ with confidence $1-\delta$ one needs about $\ln\delta^{-1}/(\nu\epsilon)$ copies~\cite{PLM18,ZH19}.
+
+Graph states~\cite{HEB04} are the resource states of measurement-based quantum computation~\cite{RB01} and, up to local Clifford operations, they represent all stabilizer states~\cite{VDD04}. For an entangled stabilizer state, Dangniam, Han and Zhu (DHZ) proved that every strategy built from separable measurements has $\nu\le 2/3$, and that every strategy built from $X$ and $Z$ measurements on a graph state has $\nu \le 1/2$~\cite{DHZ20}. They gave an algorithm for optimal Pauli strategies and conjectured that these bounds are always attained~\cite[Conjectures~2 and~3]{DHZ20}:
+
+\begin{conjecture}[Pauli measurements]\label{conj:pauli}
+For every graph with at least one edge, some strategy built from Pauli measurements has spectral gap $2/3$.
+\end{conjecture}
+
+\begin{conjecture}[$X$ and $Z$ measurements]\label{conj:xz}
+For every graph with at least one edge, some strategy built from $X$ and $Z$ measurements has spectral gap $1/2$.
+\end{conjecture}
+
+Conjecture~\ref{conj:pauli} is known for star graphs, i.e.\ GHZ states~\cite{LHZ19,DHZ20}, and for the five-qubit ring~\cite{DHZ20}; Conjecture~\ref{conj:xz} is known for two-colourable graphs and for all rings~\cite{DHZ20}. DHZ also verified both conjectures numerically for all connected graphs on at most seven vertices. To our knowledge both conjectures are open; a 2022 review still lists Conjecture~\ref{conj:pauli} as a conjecture~\cite{YSG22}.
+
+\paragraph{Results.} We show that both conjectures are preserved by the 1-join, the composition underlying split decomposition~\cite{Cun82}.
+
+\begin{theorem}\label{thm:main}
+Let $G_1$ and $G_2$ be graphs with marker vertices $m_1$, $m_2$ that are not isolated. If both graphs attain the bound of Conjecture~\ref{conj:pauli} (respectively Conjecture~\ref{conj:xz}), then so does their 1-join $G_1\bowtie G_2$, with the explicit strategy~\eqref{eq:glue}.
+\end{theorem}
+
+Combined with three base cases this gives the following (Section~\ref{sec:cons}).
+
+\begin{corollary}\label{cor:dh}
+Conjectures~\ref{conj:pauli} and~\ref{conj:xz} hold for every distance-hereditary graph with at least one edge.
+\end{corollary}
+
+\begin{corollary}\label{cor:prime}
+A counterexample to either conjecture with the minimum number of vertices is connected and prime, i.e.\ it has no split.
+\end{corollary}
+
+Distance-hereditary graphs include trees, cographs (hence complete and complete multipartite graphs) and the repeater graphs used in all-photonic quantum repeaters~\cite{ATL15,CNN26}. For Conjecture~\ref{conj:pauli}, the only members settled before were the graphs locally equivalent to stars (GHZ states). For Conjecture~\ref{conj:xz}, the class contains non-bipartite graphs, such as complete graphs, that were not covered before. We also extend the exhaustive numerical search (Section~\ref{sec:num}) to all connected graphs on eight and nine vertices for $X/Z$ measurements and to all local-complementation classes on eight qubits for Pauli measurements. The proof of Theorem~\ref{thm:main} is formalized in Lean~4~\cite{dMU21} with Mathlib~\cite{mathlib20} (Section~\ref{sec:lean}).
+
+\section{Setting}\label{sec:setting}
+
+\subsection{Tests as row spaces}
+Let $G=(V,E)$ be a graph with adjacency matrix $A$ over $\F$, and write $A_v\in\F^V$ for the row of $v$ and $e_v$ for the unit vector. The graph state $|G\rangle$ is stabilized by $K_v = X_v Z^{A_v}$. The graph basis states $|G_w\rangle = Z^{w}|G\rangle$, $w\in\F^V$, are common eigenvectors of the stabilizer group: $K^{s}=\prod_v K_v^{s_v}$ acts on $|G_w\rangle$ as $(-1)^{\langle s,w\rangle}$.
+
+A test $\mu\in\{X,Y,Z\}^V$ measures qubit $v$ in the Pauli basis $\mu_v$ and accepts if every stabilizer element whose value can be computed from the outcomes has its ideal value; this is the canonical test projector $P_\mu$ of DHZ~\cite[Sec.~IV]{DHZ20}. Define the rows
+\begin{equation}\label{eq:rows}
+r_v(Z)=e_v,\qquad r_v(X)=A_v,\qquad r_v(Y)=A_v+e_v,\qquad R_\mu=\spn_{\F}\{\,r_v(\mu_v):v\in V\,\}.
+\end{equation}
+
+\begin{lemma}\label{lem:rowspace}
+$P_\mu|G_w\rangle=|G_w\rangle$ if $w\in R_\mu$ and $P_\mu|G_w\rangle=0$ otherwise.
+\end{lemma}
+\begin{proof}
+Up to a phase, $K^s$ acts on qubit $v$ as $X^{s_v}Z^{(As)_v}$, and $(As)_v=\langle A_v,s\rangle$ because $A$ is symmetric. Its value is determined by the outcomes iff on every qubit it is the identity or $\mu_v$, i.e.\ iff $s_v=0$ when $\mu_v=Z$, $\langle A_v,s\rangle=0$ when $\mu_v=X$, and $s_v=\langle A_v,s\rangle$ when $\mu_v=Y$. These conditions say $\langle r_v(\mu_v),s\rangle=0$ for all $v$, i.e.\ $s\in R_\mu^\perp$. Hence $|G_w\rangle$ passes iff $\langle s,w\rangle=0$ for all $s\in R_\mu^\perp$, i.e.\ iff $w\in (R_\mu^\perp)^\perp=R_\mu$.
+\end{proof}
+
+Note that $r_v(b)$ is the syndrome of the single-qubit error $b$ on qubit $v$: $Z_v$ flips $K_v$, $X_v$ flips the $K_u$ with $u$ adjacent to $v$, and $Y_v$ does both.
+
+\subsection{Strategies}
+Let $S\subseteq\{X,Y,Z\}$ be the set of allowed bases: $S=\{X,Z\}$ with $k=|S|=2$, or $S=\{X,Y,Z\}$ with $k=3$. An $S$-strategy is a probability distribution $p$ on $S^V$. By Lemma~\ref{lem:rowspace}, $\Omega=\sum_\mu p(\mu)P_\mu$ is diagonal in the graph basis with eigenvalues
+\begin{equation}
+\acc_p(w)=\sum_{\mu:\ w\in R_\mu}p(\mu),\qquad \acc_p(0)=1,\qquad \beta(p)=\max_{w\neq 0}\acc_p(w),\qquad \nu=1-\beta(p).
+\end{equation}
+We say that $p$ \emph{attains the bound} if $\beta(p)\le 1/k$. Conjectures~\ref{conj:pauli} and~\ref{conj:xz} state that every graph with an edge has an $S$-strategy attaining the bound for $S=\{X,Y,Z\}$ and $S=\{X,Z\}$ respectively. Since local Clifford operations permute Pauli bases, Conjecture~\ref{conj:pauli} for graph states is equivalent to the same statement for all entangled stabilizer states~\cite{DHZ20}.
+
+\subsection{Saturation}
+The following lemma contains the lower bound $\beta\ge 1/k$ of DHZ and describes the equality case.
+
+\begin{lemma}[saturation]\label{lem:sat}
+Let $p$ be an $S$-strategy with $\beta(p)\le 1/k$ and let $v$ be a non-isolated vertex. Then
+\begin{enumerate}
+\item $\Pr_p[\mu_v=b]=1/k$ for every $b\in S$;
+\item if $p(\mu)>0$, $b\in S$ and $b\ne\mu_v$, then $r_v(b)\notin R_\mu$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The syndromes $r_v(b)$ are nonzero: $A_v\ne0$ since $v$ is not isolated, and $r_v(Y)$ has coordinate $1$ at $v$. If $\mu_v=b$ then $r_v(b)$ is a generator of $R_\mu$. Hence
+\[
+\sum_{b\in S}\acc_p\bigl(r_v(b)\bigr)=\sum_{b\in S}\Pr_p[\mu_v=b]+E=1+E,\qquad E=\sum_{b\in S}\ \sum_{\mu:\ \mu_v\ne b,\ r_v(b)\in R_\mu}p(\mu)\ \ge 0 .
+\]
+Each term on the left is at most $1/k$, so $E=0$, which is (2). Moreover $\Pr_p[\mu_v=b]\le\acc_p(r_v(b))\le 1/k$ and these $k$ numbers sum to $1$, which gives (1).
+\end{proof}
+
+The same computation shows $1\le k\,\beta(p)$ for every $S$-strategy of a graph with an edge, which is the bound of DHZ for these measurement sets.
+
+\section{The 1-join}\label{sec:join}
+
+\begin{definition}
+Let $G_1$ and $G_2$ be graphs on $V_i=U_i\sqcup\{m_i\}$ whose marker vertices $m_i$ have nonempty neighbourhoods $N_i\subseteq U_i$. The \emph{1-join} $G=G_1\bowtie G_2$ is the graph on $U_1\sqcup U_2$ that contains the edges of $G_1-m_1$ and $G_2-m_2$ together with all edges between $N_1$ and $N_2$.
+\end{definition}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[v/.style={circle,draw,fill=white,inner sep=1.6pt},m/.style={circle,draw,fill=black,inner sep=1.6pt},scale=0.9]
+\begin{scope}
+\draw[rounded corners,gray] (-1.6,-1.2) rectangle (1.5,1.2); \node at (0,-1.5) {$G_1$};
+\node[v] (a1) at (-1.1,0.6) {}; \node[v] (a2) at (-1.1,-0.6) {}; \node[v] (n1) at (0,0.6) {}; \node[v] (n2) at (0,-0.6) {};
+\node[m,label=above:$m_1$] (m1) at (1.1,0) {};
+\draw (a1)--(n1) (a2)--(n2) (a1)--(a2) (n1)--(m1) (n2)--(m1);
+\end{scope}
+\begin{scope}[xshift=4.9cm]
+\draw[rounded corners,gray] (-1.5,-1.2) rectangle (1.6,1.2); \node at (0,-1.5) {$G_2$};
+\node[m,label=above:$m_2$] (m2) at (-1.1,0) {};
+\node[v] (p1) at (0,0.8) {}; \node[v] (p2) at (0,0) {}; \node[v] (p3) at (0,-0.8) {}; \node[v] (b1) at (1.1,0) {};
+\draw (m2)--(p1) (m2)--(p2) (p3)--(b1) (p1)--(b1);
+\end{scope}
+\node at (7.3,0) {$\Longrightarrow$};
+\begin{scope}[xshift=9.4cm]
+\node[v] (A1) at (-1.1,0.6) {}; \node[v] (A2) at (-1.1,-0.6) {}; \node[v] (N1) at (0,0.6) {}; \node[v] (N2) at (0,-0.6) {};
+\node[v] (P1) at (1.6,0.8) {}; \node[v] (P2) at (1.6,0) {}; \node[v] (P3) at (1.6,-0.8) {}; \node[v] (B1) at (2.7,0) {};
+\draw (A1)--(N1) (A2)--(N2) (A1)--(A2) (P3)--(B1) (P1)--(B1);
+\draw[thick] (N1)--(P1) (N1)--(P2) (N2)--(P1) (N2)--(P2);
+\node at (0.8,-1.5) {$G_1\bowtie G_2$};
+\end{scope}
+\end{tikzpicture}
+\caption{The 1-join deletes the markers and joins every neighbour of $m_1$ to every neighbour of $m_2$ (thick edges).}
+\end{figure}
+
+Vectors on $V_i$ are written $(u,a)$ with $u\in\F^{U_i}$ and the marker coordinate $a\in\F$; $n_i\in\F^{U_i}$ is the indicator vector of $N_i$. For tests $\mu_i$ on $V_i$ let $\mu=\mu_1\sqcup\mu_2$ be the test on $U_1\sqcup U_2$ that agrees with $\mu_1$ on $U_1$ and with $\mu_2$ on $U_2$, and let
+\[
+B_i=\spn\{\,r_x(\mu_i(x)):x\in U_i\,\}\subseteq\F^{V_i}
+\]
+be the span of the non-marker rows of $G_i$. Since $m_i$ has no loop, the marker rows are
+\begin{equation}\label{eq:markerrows}
+r_{m_i}(Z)=(0,1),\qquad r_{m_i}(X)=(n_i,0),\qquad r_{m_i}(Y)=(n_i,1),
+\end{equation}
+and $R_{\mu_i}(G_i)=B_i+\spn\{r_{m_i}(\mu_i(m_i))\}$.
+
+\begin{lemma}[row spaces of glued tests]\label{lem:join}
+$w=(w_1,w_2)\in R_{\mu}(G_1\bowtie G_2)$ if and only if there are $\sigma,\tau\in\F$ with
+\[
+(w_1+\tau n_1,\ \sigma)\in B_1\qquad\text{and}\qquad (w_2+\sigma n_2,\ \tau)\in B_2 .
+\]
+\end{lemma}
+\begin{proof}
+For $x\in U_1$, the neighbours of $x$ in $U_2$ are all of $N_2$ if $x\in N_1$ and none otherwise, and the marker coordinate of $A^{G_1}_x$ is $[x\in N_1]$. Hence the linear map $\varphi_1(u,a)=(u,a\,n_2)$ sends every row $r_x(b)$ of $G_1$ to the row $r_x(b)$ of $G$, for $b=X,Y,Z$ (the unit vector $e_x$ has marker coordinate $0$). Likewise $\varphi_2(u,a)=(a\,n_1,u)$ for $x\in U_2$. Therefore $R_\mu(G)=\varphi_1(B_1)+\varphi_2(B_2)$, that is, $w\in R_\mu(G)$ iff $w=(u_1+\tau n_1,\,u_2+\sigma n_2)$ with $(u_1,\sigma)\in B_1$ and $(u_2,\tau)\in B_2$.
+\end{proof}
+
+The proof uses neither the symmetry of the adjacency matrices nor the absence of loops at non-marker vertices.
+
+\paragraph{The glued strategy.} For $b\in S$ let $\bar b$ be its partner: $\bar X=Z$, $\bar Z=X$, $\bar Y=Y$; this maps $S$ to itself. Given $S$-strategies $p_1$, $p_2$ for $G_1$, $G_2$, define
+\begin{equation}\label{eq:glue}
+p(\mu)=k\sum_{b\in S}\ \sum_{\substack{\mu_1(m_1)=b,\ \mu_2(m_2)=\bar b\\ \mu_1\sqcup\mu_2=\mu}}p_1(\mu_1)\,p_2(\mu_2).
+\end{equation}
+In words: sample $\mu_1\sim p_1$ and $\mu_2\sim p_2$ independently, keep the pair if the marker bases are partners, and forget the markers. Clearly $p\ge0$ and $p$ uses only bases in $S$. If $p_1$ and $p_2$ attain the bound, Lemma~\ref{lem:sat}(1) gives $\Pr[\mu_1(m_1)=b]=\Pr[\mu_2(m_2)=\bar b]=1/k$, so $\sum_\mu p(\mu)=k\cdot k\cdot k^{-2}=1$.
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:main}}{Theorem 1}}\label{sec:proof}
+
+\subsection{An inequality on \texorpdfstring{$K_4$}{K4}}
+
+\begin{lemma}\label{lem:k4}
+Let $x_a,z_c,y_\theta\ge 0$ $(a,c,\theta\in\F)$ satisfy
+\begin{align*}
+\text{(T)}\quad & x_a+z_c+y_{a+c}\le 1\quad\text{for all }a,c,\\
+\text{(B)}\quad & x_0+x_1\le 1,\quad z_0+z_1\le 1,\quad y_0+y_1\le 1,
+\end{align*}
+and let $x'_a,z'_c,y'_\theta\ge0$ satisfy (T) only. Then
+\[
+F=\sum_a x_a z'_a+\sum_c z_c x'_c+\sum_\theta y_\theta y'_\theta\ \le\ 1 .
+\]
+\end{lemma}
+\begin{proof}
+Identify $\F^2$ with the vertex set of $K_4$. The six lines $\{a=\text{const}\}$, $\{c=\text{const}\}$, $\{a+c=\text{const}\}$ are the six edges of $K_4$, grouped into its three perfect matchings. Put weights $p(\{a=\alpha\})=x_\alpha$, $p(\{c=\gamma\})=z_\gamma$, $p(\{a+c=\theta\})=y_\theta$ and $q(\{a=\alpha\})=z'_\alpha$, $q(\{c=\gamma\})=x'_\gamma$, $q(\{a+c=\theta\})=y'_\theta$. The load of $q$ at the vertex $(a,c)$ is $z'_a+x'_c+y'_{a+c}$, so (T) says that $p$ and $q$ are fractional matchings, (B) says that each perfect matching carries $p$-weight at most $1$, and $F=\sum_e p_eq_e$.
+
+In each perfect matching $\{e_t,\bar e_t\}$ ($t=1,2,3$) label the edges so that $q(e_t)\ge q(\bar e_t)$, and put $m_t=q(\bar e_t)$, $\delta_t=q(e_t)-m_t\ge0$. By (B),
+\[
+F=\sum_t\bigl[m_t\bigl(p(e_t)+p(\bar e_t)\bigr)+\delta_t\,p(e_t)\bigr]\le\sum_t m_t+\sum_t\delta_t\,p(e_t).
+\]
+Edges from different perfect matchings meet in exactly one vertex, so $e_1,e_2,e_3$ either share a vertex or form a triangle. If they share a vertex $P$, then $p(e_t)\le1$ gives $F\le\sum_t(m_t+\delta_t)$, which is the $q$-load at $P$, hence at most $1$. If they form a triangle, each of its vertices lies on two of the $e_i$ and on the edge $\bar e_l$ of the third matching. The $q$-load there is $\sum_t m_t+\delta_i+\delta_j\le1$, so $\delta_i+\delta_j\le R:=1-\sum_t m_t$ for every pair; similarly $p_i+p_j\le 1$ for $p_i=p(e_i)$. Ordering $\delta_1\ge\delta_2\ge\delta_3$,
+\[
+\sum_t\delta_tp_t=\delta_3(p_1+p_2+p_3)+(\delta_2-\delta_3)(p_1+p_2)+(\delta_1-\delta_2)p_1\le\tfrac32\delta_3+(\delta_2-\delta_3)+(\delta_1-\delta_2)=\delta_1+\tfrac12\delta_3\le R,
+\]
+hence $F\le\sum_t m_t+R=1$.
+\end{proof}
+
+Condition (T) on the first set of variables cannot be dropped: $x=z=(1,0)$, $y=(0,1)$ satisfy (B), and with $x'=z'=(\frac12,0)$, $y'=(0,\frac12)$ one gets $F=\frac32$. As a check, the polytope of the first set of variables has $38$ vertices, that of the second (the fractional matching polytope of $K_4$) has $14$, and the maximum of $F$ over all $38\times14$ vertex pairs is exactly $1$.
+
+\subsection{Quantities on each side}
+Fix $w=(w_1,w_2)\neq0$ and assume that $p_1,p_2$ attain the bound. For $i=1,2$ and $c,a\in\F$ write $s_i(c,a)=(w_i+c\,n_i,\ a)\in\F^{V_i}$ and define
+\begin{align*}
+X_i(a)&=k\,\Pr_{p_i}\bigl[\mu(m_i)=X,\ s_i(0,a)\in R_\mu\bigr],\\
+Z_i(c)&=k\,\Pr_{p_i}\bigl[\mu(m_i)=Z,\ s_i(c,0)\in R_\mu\bigr],\\
+Y_i(\theta)&=k\,\Pr_{p_i}\bigl[\mu(m_i)=Y,\ s_i(\theta,0)\in R_\mu\bigr].
+\end{align*}
+
+\begin{lemma}[side constraints]\label{lem:side}
+For $i=1,2$:
+\begin{enumerate}
+\item $X_i(0)+X_i(1)\le1$, $Z_i(0)+Z_i(1)\le1$ and $Y_i(0)+Y_i(1)\le1$;
+\item $X_i(a)+Z_i(c)+Y_i(c+a)=k\,\acc_{p_i}\bigl(s_i(c,a)\bigr)$ for all $c,a$; in particular this is at most $1$ if $s_i(c,a)\neq0$, and equals $k$ if $s_i(c,a)=0$;
+\item if $Y\notin S$ then $Y_i\equiv0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) If a test with marker basis $X$ accepted both $s_i(0,0)$ and $s_i(0,1)$, it would contain their difference $(0,1)=r_{m_i}(Z)$, contradicting Lemma~\ref{lem:sat}(2); together with $\Pr[\mu(m_i)=X]\le 1/k$ this gives the first inequality. For the bases $Z$ and $Y$ the two vectors $s_i(0,0)$ and $s_i(1,0)$ differ by $(n_i,0)=r_{m_i}(X)$, which Lemma~\ref{lem:sat}(2) excludes as well. (2) A test with marker basis $X$ contains $(n_i,0)$, so it accepts $s_i(c,a)$ iff it accepts $s_i(0,a)$; a test with marker basis $Z$ contains $(0,1)$, so it accepts $s_i(c,a)$ iff it accepts $s_i(c,0)$; a test with marker basis $Y$ contains $(n_i,1)$, so it accepts $s_i(c,a)$ iff it accepts $s_i(c+a,0)$. Summing over the marker basis gives the identity. The two consequences follow from $\beta(p_i)\le 1/k$ and $\acc_{p_i}(0)=1$. (3) is immediate.
+\end{proof}
+
+\subsection{Relaxation}
+
+\begin{lemma}\label{lem:relax}
+$\acc_p(w)\le F/k$, where $F=\sum_aX_1(a)Z_2(a)+\sum_cZ_1(c)X_2(c)+\sum_\theta Y_1(\theta)Y_2(\theta)$.
+\end{lemma}
+\begin{proof}
+Consider a pair $(\mu_1,\mu_2)$ with marker bases $(X,Z)$ whose glued test accepts $w$. By Lemma~\ref{lem:join} there are $\sigma,\tau$ with $(w_1+\tau n_1,\sigma)\in B_1\subseteq R_{\mu_1}$ and $(w_2+\sigma n_2,\tau)\in B_2\subseteq R_{\mu_2}$. Adding $\tau\, r_{m_1}(X)=(\tau n_1,0)$ shows $s_1(0,\sigma)\in R_{\mu_1}$, and adding $\tau\, r_{m_2}(Z)=(0,\tau)$ shows $s_2(\sigma,0)\in R_{\mu_2}$; so the pair is counted in $X_1(\sigma)Z_2(\sigma)$. In the same way pairs with marker bases $(Z,X)$ are counted in $Z_1(\tau)X_2(\tau)$, and pairs with $(Y,Y)$ in $Y_1(\theta)Y_2(\theta)$ with $\theta=\sigma+\tau$. Multiplying by the weight $k\,p_1(\mu_1)p_2(\mu_2)$ of~\eqref{eq:glue} and summing gives $\acc_p(w)\le k\cdot F/k^2$.
+\end{proof}
+
+\subsection{Conclusion of the proof}
+We show $F\le1$, which by Lemma~\ref{lem:relax} gives $\acc_p(w)\le1/k$ for all $w\ne0$. Note that $s_i(c,a)=0$ happens only for $a=0$ and $w_i=c\,n_i$.
+
+\emph{Case A: $w_1\notin\{0,n_1\}$ and $w_2\notin\{0,n_2\}$.} All vectors $s_i(c,a)$ are nonzero, so by Lemma~\ref{lem:side} both sides satisfy (T) and side~1 also satisfies (B). Lemma~\ref{lem:k4} gives $F\le1$.
+
+\emph{Case B: $w_1=c_0n_1$ for some $c_0\in\F$.} Then $s_1(c_0,0)=0$, so $X_1(0)+Z_1(c_0)+Y_1(c_0)=k$ by Lemma~\ref{lem:side}(2). Each term is at most $1$ by (1), and $Y_1\equiv0$ if $k=2$ by (3). Hence $X_1(0)=Z_1(c_0)=1$, and by (1) $X_1(1)=Z_1(c_0+1)=Y_1(c_0+1)=0$ while $Y_1(c_0)\le1$. Therefore
+\[
+F\le Z_2(0)+X_2(c_0)+Y_2(c_0)=k\,\acc_{p_2}\bigl(s_2(0,c_0)\bigr)\le1,
+\]
+because $s_2(0,c_0)=(w_2,c_0)$ is nonzero: if $c_0=0$ then $w_1=0$ and so $w_2\ne0$, and if $c_0=1$ its marker coordinate is $1$.
+
+\emph{Case C: $w_2\in\{0,n_2\}$.} $F$ is symmetric under exchanging the two sides, so this is Case B with the roles of $G_1$ and $G_2$ exchanged. \qed
+
+\section{Consequences}\label{sec:cons}
+
+\paragraph{Disjoint unions.} If $G$ is the disjoint union of $G'$ and $G''$, running optimal strategies on both parts independently gives $\beta=\max(\beta',\beta'')$. An isolated vertex $v$ can always be measured in the $X$ basis: then $r_v(X)=0$, every other row vanishes at $v$, and every $w$ with $w_v=1$ is rejected. Hence it suffices to consider connected graphs with at least two vertices.
+
+\paragraph{Distance-hereditary graphs.} By a theorem of Bandelt and Mulder~\cite{BM86}, a connected graph is distance-hereditary iff it can be obtained from a single vertex by repeatedly adding a pendant vertex, a false twin or a true twin. Deleting a pendant vertex or a twin preserves connectivity, so all intermediate graphs can be taken connected: the first step produces $K_2$, and every later step acts on a vertex $u$ of a connected graph $H$ with at least two vertices, so $u$ is not isolated. Each step is a 1-join of $(H,u)$ with a three-vertex gadget:
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Operation at $u$ & Gadget and marker $m$ & Result\\
+\midrule
+pendant vertex & path $m-a-b$, marker at an end & $a$ replaces $u$, $b$ hangs on $a$\\
+false twin & path $a-m-b$, marker in the middle & $a,b$ inherit $N(u)$, non-adjacent\\
+true twin & triangle $\{m,a,b\}$ & $a,b$ inherit $N(u)$, adjacent\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The base graphs $K_2$, $P_3$ and $K_3$ attain the bounds with the following strategies (the path $P_3$ is written in path order). Each was checked in exact rational arithmetic over all nonzero syndromes.
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Graph & $X/Z$ strategy ($\beta=1/2$) & Pauli strategy ($\beta=1/3$)\\
+\midrule
+$K_2$ & $XZ$, $ZX$: $\frac12$ each & $XZ$, $ZX$, $YY$: $\frac13$ each\\
+$P_3$ & $ZXZ$, $XZX$: $\frac12$ each & $XZX$: $\frac13$; $ZXZ$, $YYZ$, $ZYY$, $YXY$: $\frac16$ each\\
+$K_3$ & $XZZ$, $ZXZ$, $ZZX$, $XXX$: $\frac14$ each & $XXX$, $XZZ$, $ZXZ$, $ZZX$: $\frac16$ each; $YYY$: $\frac13$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Induction on the number of construction steps, using Theorem~\ref{thm:main}, proves Corollary~\ref{cor:dh}. The proof is constructive: iterating~\eqref{eq:glue} along the construction sequence yields an explicit optimal strategy for every distance-hereditary graph state.
+
+\paragraph{Prime minimal counterexamples.} A \emph{split} of a connected graph $G$ is a partition $V=V_1\sqcup V_2$ with $|V_1|,|V_2|\ge2$ such that the edges between $V_1$ and $V_2$ are exactly all edges between some nonempty $N_1\subseteq V_1$ and $N_2\subseteq V_2$~\cite{Cun82}. Then $G=G_1\bowtie G_2$, where $G_i$ is $G[V_i]$ plus a marker adjacent to $N_i$, and $|V(G_i)|<|V|$. Let $G$ be a counterexample with the fewest vertices. By the paragraph on disjoint unions it is connected. If it had a split, $G_1$ and $G_2$ would be smaller graphs with at least one edge, hence not counterexamples, and Theorem~\ref{thm:main} would give a contradiction. This proves Corollary~\ref{cor:prime}.
+
+\section{Computations}\label{sec:num}
+
+Table~\ref{tab:num} summarizes the computations. The exhaustive searches solve the linear program $\min_p\beta(p)$ in floating point with HiGHS~\cite{HH18}, so they are evidence rather than proofs. Graphs were enumerated up to isomorphism with nauty~\cite{MP14}. To reduce the work we use one representative per class of a graph operation that preserves the optimal $\beta$. Pivoting on an edge $uv$ corresponds to Hadamard gates on $u$ and $v$ up to Pauli corrections (see e.g.~\cite{MP13}), so it maps $X/Z$ strategies to $X/Z$ strategies with the bases on $u$ and $v$ exchanged. Local complementation maps Pauli strategies to Pauli strategies~\cite{VDD04}. The exact checks of the glued strategy use rational arithmetic throughout. In the random 1-joins, each side uses an LP-optimal strategy rounded to rationals; sides whose rounded strategy is not exactly optimal are skipped.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{p{0.38\textwidth}p{0.33\textwidth}p{0.2\textwidth}}
+\toprule
+Check & Method & Result\\
+\midrule
+Conjecture~\ref{conj:xz}, all $11{,}117$ connected 8-vertex graphs & LP, floating point & $\max\beta=1/2$ ($1.5\times10^{-14}$)\\
+Conjecture~\ref{conj:xz}, all $261{,}080$ connected 9-vertex graphs & LP on $6{,}702$ pivot classes & $\max\beta=1/2$ ($1.7\times10^{-14}$)\\
+Conjecture~\ref{conj:pauli}, connected 8-qubit graph states & LP on all $101$ LC classes & $\max\beta=1/3$ ($1.4\times10^{-15}$)\\
+Glued strategy, $X/Z$ & 300 random 1-joins, exact & all exactly $1/2$\\
+Glued strategy, Pauli & 60 random 1-joins, exact & all exactly $1/3$\\
+Distance-hereditary graphs, $X/Z$ & 150 graphs (119 non-bipartite), $\le 11$ vertices, exact & all exactly $1/2$\\
+Distance-hereditary graphs, Pauli & 150 graphs (109 non-bipartite), $\le 9$ vertices, exact & all exactly $1/3$\\
+Lemma~\ref{lem:k4} & exact vertex enumeration & $\max F=1$\\
+\bottomrule
+\end{tabular}
+\caption{Numerical and exact checks. In parentheses: the largest deviation of the floating-point optimum from the conjectured value.}
+\label{tab:num}
+\end{table}
+
+Together with the results of DHZ for at most seven vertices~\cite{DHZ20}, a counterexample to Conjecture~\ref{conj:xz} would need at least $10$ vertices and a counterexample to Conjecture~\ref{conj:pauli} at least $9$ qubits, up to the numerical caveat above; by Corollary~\ref{cor:prime} a smallest one is moreover prime.
+
+\section{Formal verification}\label{sec:lean}
+
+Theorem~\ref{thm:main}, including Lemmas~\ref{lem:sat}, \ref{lem:join}, \ref{lem:k4}, \ref{lem:side}, \ref{lem:relax} and all cases of the proof, is formalized in the file \texttt{GSV.lean} (890 lines). It was checked with Lean~4 version 4.36.0 and Mathlib tag \texttt{v4.36.0}, with no \texttt{sorry}; \texttt{\#print axioms} reports only \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The formal statement \texttt{GSV.join\_attains} reads, in mathematical notation:
+
+\begin{quote}
+Let $S=\{X,Z\}$ or $S=\{X,Y,Z\}$. Let $A_1,A_2$ be $\F$-matrices indexed by $\mathrm{Option}\,U_1$ and $\mathrm{Option}\,U_2$, where the marker is \texttt{none}, with $A_i(\texttt{none},\texttt{none})=0$ and $A_i(\texttt{none},\cdot)\ne0$. If $p_1,p_2$ are $S$-strategies with values in $\mathbb{Q}$ satisfying $\acc_{p_i}(w)\cdot|S|\le1$ for all $w\ne0$, then the glued strategy~\eqref{eq:glue} is an $S$-strategy for the 1-join and satisfies the same bound.
+\end{quote}
+
+The adjacency matrices are arbitrary $\F$-matrices, so the formal theorem is slightly more general than Theorem~\ref{thm:main}. The model of Section~\ref{sec:setting} is taken as the definition: Lemma~\ref{lem:rowspace}, which connects it to quantum tests, is not formalized, and neither are the consequences in Section~\ref{sec:cons}. Lemma~\ref{lem:k4} is proved in Lean by splitting into eight cases according to the orderings of $q$ within the three perfect matchings; in every case \texttt{linarith} closes the goal using products of pairs of hypotheses (24 in total), which were found beforehand by linear programming.
+
+\section{Discussion}
+
+Corollary~\ref{cor:prime} reduces both conjectures to prime graphs, where the two sides of the argument above are no longer available. Cycles $C_n$ with $n\ge5$ are prime; DHZ settled them for $X/Z$ measurements but, for Pauli measurements, only $C_5$, so they are a natural next test case. Two further questions are left open. First, iterating~\eqref{eq:glue} can produce strategies with many measurement settings, whereas DHZ also study the minimum number of settings. Second, the analogous conjectures for qudit graph states of prime dimension remain open.
+
+\section*{Use of AI}
+This work was carried out in an extended session with the AI system Claude (Anthropic). Claude selected the problem, found Theorem~\ref{thm:main} and its proof, wrote the Lean formalization and the numerical checks, and drafted this manuscript. The author initiated the project, asking Claude to pick and attack an open conjecture in quantum computing; requested the Lean formalization, the literature check and this manuscript; and decided to publish the results. The author takes full responsibility for the content.
+
+\section*{Code availability}
+The Lean formalization, the scripts and their output logs are available at \url{https://github.com/ZhilinChen02/gsv-1join} and archived on Zenodo, \href{https://doi.org/10.5281/zenodo.24553328}{doi:10.5281/zenodo.24553328}.
+
+\begin{thebibliography}{99}
+\bibitem{DHZ20} N.~Dangniam, Y.-G.~Han, and H.~Zhu, Optimal verification of stabilizer states, Phys.\ Rev.\ Research \textbf{2}, 043323 (2020), arXiv:2007.09713.
+\bibitem{PLM18} S.~Pallister, N.~Linden, and A.~Montanaro, Optimal verification of entangled states with local measurements, Phys.\ Rev.\ Lett.\ \textbf{120}, 170502 (2018), arXiv:1709.03353.
+\bibitem{ZH19} H.~Zhu and M.~Hayashi, Efficient verification of hypergraph states, Phys.\ Rev.\ Applied \textbf{12}, 054047 (2019), arXiv:1806.05565.
+\bibitem{LHZ19} Z.~Li, Y.-G.~Han, and H.~Zhu, Optimal verification of Greenberger--Horne--Zeilinger states, arXiv:1909.08979 (2019).
+\bibitem{YSG22} X.-D.~Yu, J.~Shang, and O.~G\"uhne, Statistical methods for quantum state verification and fidelity estimation, Adv.\ Quantum Technol.\ \textbf{5}, 2100126 (2022), doi:10.1002/qute.202100126, arXiv:2109.10805.
+\bibitem{HEB04} M.~Hein, J.~Eisert, and H.~J.~Briegel, Multiparty entanglement in graph states, Phys.\ Rev.\ A \textbf{69}, 062311 (2004).
+\bibitem{RB01} R.~Raussendorf and H.~J.~Briegel, A one-way quantum computer, Phys.\ Rev.\ Lett.\ \textbf{86}, 5188 (2001).
+\bibitem{VDD04} M.~Van den Nest, J.~Dehaene, and B.~De Moor, Graphical description of the action of local Clifford transformations on graph states, Phys.\ Rev.\ A \textbf{69}, 022316 (2004).
+\bibitem{MP13} M.~Mhalla and S.~Perdrix, Graph states, pivot minor, and universality of $(X,Z)$-measurements, Int.\ J.\ Unconv.\ Comput.\ \textbf{9}, 153--171 (2013), arXiv:1202.6551.
+\bibitem{Cun82} W.~H.~Cunningham, Decomposition of directed graphs, SIAM J.\ Algebraic Discrete Methods \textbf{3}, 214--228 (1982).
+\bibitem{BM86} H.-J.~Bandelt and H.~M.~Mulder, Distance-hereditary graphs, J.\ Combin.\ Theory Ser.\ B \textbf{41}, 182--208 (1986).
+\bibitem{ATL15} K.~Azuma, K.~Tamaki, and H.-K.~Lo, All-photonic quantum repeaters, Nat.\ Commun.\ \textbf{6}, 6787 (2015).
+\bibitem{CNN26} N.~Connolly, S.~Nishio, and K.~Nemoto, Local equivalence classes of distance-hereditary graphs using split decompositions, arXiv:2602.23825 (2026).
+\bibitem{MP14} B.~D.~McKay and A.~Piperno, Practical graph isomorphism, II, J.\ Symbolic Comput.\ \textbf{60}, 94--112 (2014).
+\bibitem{HH18} Q.~Huangfu and J.~A.~J.~Hall, Parallelizing the dual revised simplex method, Math.\ Program.\ Comput.\ \textbf{10}, 119--142 (2018).
+\bibitem{dMU21} L.~de Moura and S.~Ullrich, The Lean 4 theorem prover and programming language, in \emph{Automated Deduction -- CADE 28}, LNCS 12699, pp.~625--635 (2021).
+\bibitem{mathlib20} The mathlib Community, The Lean mathematical library, in \emph{Proc.\ 9th ACM SIGPLAN Int.\ Conf.\ on Certified Programs and Proofs (CPP 2020)}, pp.~367--381 (2020).
+\end{thebibliography}
+
+\end{document}
